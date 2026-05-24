@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentPayroll — Multi-Agent Stablecoin Payroll Control Room</title>
+  <style>
+    :root {
+      --bg: #060E18;
+      --surf: #0E1620;
+      --surf-2: #111D2A;
+      --primary: #0891B2;
+      --primary-soft: rgba(8, 145, 178, 0.16);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: rgba(255,255,255,0.08);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 20px 40px rgba(0,0,0,0.28);
+      --radius: 12px;
+      --sidebar: 240px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, rgba(8,145,178,0.12), transparent 25%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar) 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: rgba(14, 22, 32, 0.96);
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 6px 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(8,145,178,0.28), rgba(59,130,246,0.18));
+      color: var(--primary);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .eyebrow, .table th, .kpi-label, .label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 0;
+      border-left: 3px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav button:hover,
+    .nav button:focus-visible {
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      outline: none;
+    }
+
+    .nav button.active {
+      background: rgba(8,145,178,0.12);
+      color: var(--text);
+      border-left-color: var(--primary);
+    }
+
+    .nav-icon {
+      width: 18px;
+      text-align: center;
+      opacity: 0.75;
+      flex: 0 0 18px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      background: var(--surf-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .agent-health {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 rgba(8,145,178,0.65);
+      animation: pulse 1.8s infinite;
+      flex: 0 0 10px;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(8,145,178,0.5); }
+      70% { box-shadow: 0 0 0 12px rgba(8,145,178,0); }
+      100% { box-shadow: 0 0 0 0 rgba(8,145,178,0); }
+    }
+
+    .main {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero h2 {
+      margin: 6px 0 10px;
+      font-size: 32px;
+      line-height: 1.05;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 760px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .refresh-status, .chip, .status-badge, .badge {
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .refresh-status {
+      font-size: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surf);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      color: white;
+      border-color: transparent;
+    }
+
+    .grid-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 10px 0 8px;
+    }
+
+    .metric-delta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .metric-delta strong { color: var(--success); }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+      gap: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .panel-header h3 {
+      margin: 6px 0 0;
+      font-size: 16px;
+    }
+
+    .panel-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      min-width: 132px;
+    }
+
+    .chart {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      align-items: end;
+      gap: 10px;
+      height: 220px;
+      margin-top: 10px;
+    }
+
+    .bar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 10px 10px 4px 4px;
+      background: linear-gradient(180deg, rgba(8,145,178,0.95), rgba(59,130,246,0.55));
+      border: 1px solid rgba(255,255,255,0.08);
+      min-height: 14px;
+    }
+
+    .bar-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .insights, .agent-list, .quick-stats, .table-wrap {
+      display: grid;
+      gap: 12px;
+    }
+
+    .insight-item, .agent-item, .quick-stat {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.025);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .insight-item p, .agent-item p, .quick-stat p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    td {
+      font-size: 13px;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      color: #D8E2EE;
+    }
+
+    tbody tr:hover {
+      background: rgba(255,255,255,0.025);
+    }
+
+    .badge {
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .success { background: rgba(16,185,129,0.14); color: var(--success); }
+    .warning { background: rgba(245,158,11,0.14); color: var(--warning); }
+    .danger { background: rgba(239,68,68,0.14); color: var(--danger); }
+    .info { background: rgba(59,130,246,0.14); color: var(--info); }
+    .primary { background: var(--primary-soft); color: #67E8F9; }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .view {
+      display: none;
+      gap: 16px;
+    }
+
+    .view.active {
+      display: grid;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 1180px) {
+      .grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-main, .split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+      }
+      .main { padding: 20px; }
+      .grid-metrics { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark">AP</div>
+        <div class="eyebrow">Agent Finance / DAO Ops</div>
+        <h1>AgentPayroll</h1>
+        <p>Stablecoin payroll and recurring disbursement system for agent-run organizations.</p>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="active" data-view="dashboard"><span class="nav-icon">◫</span><span>Payroll Dashboard</span></button>
+        <button data-view="vesting"><span class="nav-icon">◌</span><span>Vesting Schedules</span></button>
+        <button data-view="contractors"><span class="nav-icon">◎</span><span>Contractor Registry</span></button>
+        <button data-view="disbursements"><span class="nav-icon">↗</span><span>Disbursement Log</span></button>
+        <button data-view="compliance"><span class="nav-icon">✓</span><span>Compliance Reports</span></button>
+      </nav>
+
+      <section class="sidebar-footer" aria-label="Agent status panel">
+        <div>
+          <div class="eyebrow">Agent Status</div>
+          <div class="agent-health"><span class="pulse" aria-hidden="true"></span><strong>7 active agents</strong></div>
+        </div>
+        <div class="quick-stats">
+          <div class="quick-stat">
+            <div class="row-between"><span class="label">Runtime</span><span class="badge success">99.94% uptime</span></div>
+            <p>Event-driven orchestration across EVM-compatible chains and Solana.</p>
+          </div>
+          <div class="quick-stat">
+            <div class="row-between"><span class="label">Token accounting</span><span class="badge info">18M/day</span></div>
+            <p>mimo-v2.5 handles routine flows, mimo-v2.5pro handles critical decisions.</p>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="hero">
+          <div class="eyebrow">Control Room</div>
+          <h2 id="page-title">Payroll Dashboard</h2>
+          <p id="page-description">Real-time payroll operations, agent-driven insights, and autonomous task coordination for recurring stablecoin disbursements.</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="refresh-status"><span class="pulse" aria-hidden="true"></span><span id="last-refresh">Refreshing every 30s • Last sync just now</span></div>
+          <button class="btn">Export Snapshot</button>
+          <button class="btn primary">Delegate Approval</button>
+        </div>
+      </header>
+
+      <section class="grid-metrics" aria-label="Key metrics">
+        <article class="card">
+          <div class="kpi-label">Monthly payroll run</div>
+          <div class="metric-value">$2.84M</div>
+          <div class="metric-delta"><strong>+5.8%</strong> vs prior cycle</div>
+        </article>
+        <article class="card">
+          <div class="kpi-label">Completion rate</div>
+          <div class="metric-value">97.3%</div>
+          <div class="metric-delta"><strong>Above</strong> 95% success target</div>
+        </article>
+        <article class="card">
+          <div class="kpi-label">Time to insight</div>
+          <div class="metric-value">18s</div>
+          <div class="metric-delta"><strong>Faster</strong> than 30s goal</div>
+        </article>
+        <article class="card">
+          <div class="kpi-label">Cost per operation</div>
+          <div class="metric-value">$0.008</div>
+          <div class="metric-delta"><strong>Under</strong> $0.01 threshold</div>
+        </article>
+      </section>
+
+      <section class="view active" id="view-dashboard">
+        <div class="grid-main">
+          <article class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Payroll Throughput</div>
+                <h3>Scheduled disbursements by pay window</h3>
+                <p class="panel-subtitle">Recurring payout volume indexed from on-chain and off-chain enrichment pipelines.</p>
+              </div>
+              <div class="filters">
+                <select class="control" aria-label="Select chain">
+                  <option>All chains</option>
+                  <option>Ethereum</option>
+                  <option>Base</option>
+                  <option>Solana</option>
+                </select>
+                <select class="control" aria-label="Select period">
+                  <option>Last 12 periods</option>
+                  <option>Last 30 days</option>
+                  <option>Quarter to date</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart" role="img" aria-label="Bar chart showing payroll throughput across 12 periods">
+              <div class="bar-wrap"><div class="bar" style="height:42%"></div><div class="bar-label">P1</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:55%"></div><div class="bar-label">P2</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:48%"></div><div class="bar-label">P3</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:61%"></div><div class="bar-label">P4</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:58%"></div><div class="bar-label">P5</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:67%"></div><div class="bar-label">P6</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:63%"></div><div class="bar-label">P7</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:72%"></div><div class="bar-label">P8</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:76%"></div><div class="bar-label">P9</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:69%"></div><div class="bar-label">P10</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:84%"></div><div class="bar-label">P11</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:91%"></div><div class="bar-label">P12</div></div>
+            </div>
+          </article>
+
+          <aside class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Agent Insights</div>
+                <h3>Autonomous coordination feed</h3>
+              </div>
+              <span class="badge primary">Live</span>
+            </div>
+            <div class="insights">
+              <div class="insight-item">
+                <div class="row-between"><strong>Payroll Scheduler</strong><span class="badge success">Healthy</span></div>
+                <p>Queued 184 salary transfers for the next cycle and reduced batch gas estimate by 12.4% via route optimization.</p>
+              </div>
+              <div class="insight-item">
+                <div class="row-between"><strong>Tax Estimator</strong><span class="badge warning">Review</span></div>
+                <p>Detected three contractors with updated withholding assumptions and flagged them for delegated approval.</p>
+              </div>
+              <div class="insight-item">
+                <div class="row-between"><strong>Compliance Checker</strong><span class="badge info">Monitoring</span></div>
+                <p>Cross-chain sanctions screening completed in 4.8 seconds with no blocked counterparties.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <article class="card">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Upcoming Payroll</div>
+              <h3>Next scheduled disbursements</h3>
+              <p class="panel-subtitle">Real-time operator view with chain status and approval readiness.</p>
+            </div>
+            <div class="filters">
+              <input class="control" type="search" placeholder="Search wallet or team" aria-label="Search payroll table" />
+              <select class="control" aria-label="Filter payroll status">
+                <option>All statuses</option>
+                <option>Ready</option>
+                <option>Pending</option>
+                <option>Flagged</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Payroll dashboard table">
+              <thead>
+                <tr>
+                  <th>Recipient</th>
+                  <th>Role</th>
+                  <th>Chain</th>
+                  <th>Amount</th>
+                  <th>Next Run</th>
+                  <th>Status</th>
+                  <th>Agent</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>0xA91F...0D21</td><td>Protocol Engineer</td><td>Base</td><td>12,500 USDC</td><td>2026-05-25 09:00 UTC</td><td><span class="badge success">Ready</span></td><td>Scheduler</td></tr>
+                <tr><td>0x22C4...A882</td><td>Research Lead</td><td>Ethereum</td><td>18,000 USDC</td><td>2026-05-25 09:05 UTC</td><td><span class="badge success">Ready</span></td><td>Disbursement</td></tr>
+                <tr><td>7sNf...pq3H</td><td>Solana Ops</td><td>Solana</td><td>9,800 USDC</td><td>2026-05-25 09:06 UTC</td><td><span class="badge warning">Pending</span></td><td>Tax Estimator</td></tr>
+                <tr><td>0x55BE...FA09</td><td>Security Advisor</td><td>Arbitrum</td><td>7,200 USDC</td><td>2026-05-25 09:08 UTC</td><td><span class="badge info">Queued</span></td><td>Audit Logger</td></tr>
+                <tr><td>0x09AF...D110</td><td>AI Agent Trainer</td><td>Optimism</td><td>10,400 USDC</td><td>2026-05-25 09:10 UTC</td><td><span class="badge danger">Flagged</span></td><td>Compliance</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-vesting">
+        <div class="split">
+          <article class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Vesting Schedules</div>
+                <h3>Cliff and unlock overview</h3>
+                <p class="panel-subtitle">Track recurring token allocations and unlock risks across the organization.</p>
+              </div>
+              <span class="badge primary">124 active schedules</span>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Vesting schedules table">
+                <thead>
+                  <tr>
+                    <th>Beneficiary</th>
+                    <th>Plan</th>
+                    <th>Cliff</th>
+                    <th>Unlocked</th>
+                    <th>Next Unlock</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>0xD11E...C810</td><td>Core Team 48M</td><td>2026-08-01</td><td>38%</td><td>42,000 TOK</td><td><span class="badge success">On Track</span></td></tr>
+                  <tr><td>0x8BB1...21F0</td><td>Advisor 24M</td><td>2026-06-15</td><td>61%</td><td>15,000 TOK</td><td><span class="badge info">Auto-managed</span></td></tr>
+                  <tr><td>0x8C2F...E73A</td><td>Contributor 12M</td><td>2026-07-10</td><td>14%</td><td>8,400 TOK</td><td><span class="badge warning">Review</span></td></tr>
+                  <tr><td>4Ypq...kd2L</td><td>Solana Grants</td><td>2026-09-30</td><td>52%</td><td>25,000 TOK</td><td><span class="badge success">Healthy</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <aside class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Vesting Manager</div>
+                <h3>Agent recommendations</h3>
+              </div>
+            </div>
+            <div class="insights">
+              <div class="insight-item"><strong>Liquidity planning</strong><p>Forecasted unlock pressure remains below treasury tolerance for the next 3 epochs.</p></div>
+              <div class="insight-item"><strong>Delegated action</strong><p>One schedule requires signer rotation before the next cliff due to wallet policy changes.</p></div>
+              <div class="insight-item"><strong>Audit note</strong><p>All vesting state transitions recorded with matching on-chain proof references.</p></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-contractors">
+        <div class="split">
+          <article class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Contractor Registry</div>
+                <h3>Directory and payment routing</h3>
+                <p class="panel-subtitle">Identity, preferred payout rail, and compliance state for active contributors.</p>
+              </div>
+              <span class="badge info">218 active contractors</span>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Contractor registry table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Region</th>
+                    <th>Preferred Rail</th>
+                    <th>KYC</th>
+                    <th>Last Paid</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Rina Sol</td><td>Singapore</td><td>USDC / Solana</td><td>Verified</td><td>2026-05-10</td><td><span class="badge success">Active</span></td></tr>
+                  <tr><td>Marcus Vale</td><td>Portugal</td><td>USDC / Base</td><td>Verified</td><td>2026-05-11</td><td><span class="badge success">Active</span></td></tr>
+                  <tr><td>Ada Kline</td><td>Argentina</td><td>USDT / Ethereum</td><td>Refresh due</td><td>2026-05-12</td><td><span class="badge warning">Needs Review</span></td></tr>
+                  <tr><td>Niko Wren</td><td>Canada</td><td>DAI / Arbitrum</td><td>Verified</td><td>2026-05-13</td><td><span class="badge info">Standby</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+          <aside class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Contractor Manager</div>
+                <h3>Registry intelligence</h3>
+              </div>
+            </div>
+            <div class="agent-list">
+              <div class="agent-item"><div class="row-between"><strong>Onboarding backlog</strong><span class="badge success">6 cleared</span></div><p>Automated wallet verification reduced manual onboarding work by 41% this week.</p></div>
+              <div class="agent-item"><div class="row-between"><strong>Routing optimization</strong><span class="badge info">Base favored</span></div><p>Suggested rail updates for 19 contractors to reduce average settlement fees.</p></div>
+              <div class="agent-item"><div class="row-between"><strong>Identity hygiene</strong><span class="badge warning">4 refreshes</span></div><p>KYC documents expiring within 14 days have been added to the review queue.</p></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-disbursements">
+        <article class="card">
+          <div class="panel-header">
+            <div>
+              <div class="eyebrow">Disbursement Log</div>
+              <h3>Recent transfers and execution traces</h3>
+              <p class="panel-subtitle">Transaction-level visibility for autonomous payout runs and exception handling.</p>
+            </div>
+            <div class="filters">
+              <select class="control" aria-label="Filter disbursement state">
+                <option>All outcomes</option>
+                <option>Confirmed</option>
+                <option>Retried</option>
+                <option>Failed</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Disbursement log table">
+              <thead>
+                <tr>
+                  <th>Txn ID</th>
+                  <th>Recipient</th>
+                  <th>Chain</th>
+                  <th>Amount</th>
+                  <th>Latency</th>
+                  <th>Outcome</th>
+                  <th>Trace</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>pay_10482</td><td>0xAA21...88F0</td><td>Base</td><td>4,200 USDC</td><td>11.2s</td><td><span class="badge success">Confirmed</span></td><td>batch-17</td></tr>
+                <tr><td>pay_10481</td><td>6fLz...Ke91</td><td>Solana</td><td>3,750 USDC</td><td>3.7s</td><td><span class="badge success">Confirmed</span></td><td>slot-99214</td></tr>
+                <tr><td>pay_10480</td><td>0x7C11...10AB</td><td>Ethereum</td><td>15,600 USDC</td><td>24.5s</td><td><span class="badge warning">Retried</span></td><td>nonce-442</td></tr>
+                <tr><td>pay_10479</td><td>0x01FE...2249</td><td>Arbitrum</td><td>2,980 USDC</td><td>8.9s</td><td><span class="badge success">Confirmed</span></td><td>batch-16</td></tr>
+                <tr><td>pay_10478</td><td>0x33D4...A0EF</td><td>Optimism</td><td>5,100 USDC</td><td>0.0s</td><td><span class="badge danger">Blocked</span></td><td>screening-hold</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="view" id="view-compliance">
+        <div class="split">
+          <article class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Compliance Reports</div>
+                <h3>Automated controls and reporting coverage</h3>
+                <p class="panel-subtitle">Delegated permissions, sanctions screening, and auditable payroll policy checks.</p>
+              </div>
+              <span class="badge success">96.8% auto-resolved</span>
+            </div>
+            <div class="insights">
+              <div class="insight-item">
+                <div class="row-between"><strong>Jurisdictional report bundle</strong><span class="badge success">Generated</span></div>
+                <p>Monthly compliance packet prepared for 12 regions with payroll variance commentary.</p>
+              </div>
+              <div class="insight-item">
+                <div class="row-between"><strong>Permission drift scan</strong><span class="badge warning">2 findings</span></div>
+                <p>Detected signer scopes exceeding least-privilege policy in one treasury workflow.</p>
+              </div>
+              <div class="insight-item">
+                <div class="row-between"><strong>Audit logger parity</strong><span class="badge info">Synchronized</span></div>
+                <p>Off-chain evidence store matches all sampled on-chain events for the latest pay cycle.</p>
+              </div>
+            </div>
+          </article>
+          <aside class="card">
+            <div class="panel-header">
+              <div>
+                <div class="eyebrow">Controls Snapshot</div>
+                <h3>Current posture</h3>
+              </div>
+            </div>
+            <div class="quick-stats">
+              <div class="quick-stat"><div class="row-between"><strong>Sanctions screening</strong><span class="badge success">100%</span></div><p>All recipients screened before batch release.</p></div>
+              <div class="quick-stat"><div class="row-between"><strong>Delegated wallets</strong><span class="badge info">28 active</span></div><p>Role-scoped keys monitored for anomalous approval paths.</p></div>
+              <div class="quick-stat"><div class="row-between"><strong>Incidents</strong><span class="badge warning">1 open</span></div><p>One payout remains paused pending document refresh from contractor registry.</p></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const views = {
+      dashboard: {
+        title: 'Payroll Dashboard',
+        description: 'Real-time payroll operations, agent-driven insights, and autonomous task coordination for recurring stablecoin disbursements.'
+      },
+      vesting: {
+        title: 'Vesting Schedules',
+        description: 'Monitor cliffs, unlock timing, and agent-managed vesting flows across contributors and treasury commitments.'
+      },
+      contractors: {
+        title: 'Contractor Registry',
+        description: 'Maintain contributor identity, payout routing, and active compliance context from one autonomous operations layer.'
+      },
+      disbursements: {
+        title: 'Disbursement Log',
+        description: 'Review execution traces, settlement latency, and exceptions captured by the disbursement and audit agents.'
+      },
+      compliance: {
+        title: 'Compliance Reports',
+        description: 'Track policy checks, reporting packages, and autonomous control coverage across payroll workflows.'
+      }
+    };
+
+    const navButtons = document.querySelectorAll('.nav button');
+    const viewEls = document.querySelectorAll('.view');
+    const pageTitle = document.getElementById('page-title');
+    const pageDescription = document.getElementById('page-description');
+    const lastRefresh = document.getElementById('last-refresh');
+
+    navButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const target = button.dataset.view;
+        navButtons.forEach(btn => btn.classList.toggle('active', btn === button));
+        viewEls.forEach(view => view.classList.toggle('active', view.id === `view-${target}`));
+        pageTitle.textContent = views[target].title;
+        pageDescription.textContent = views[target].description;
+      });
+    });
+
+    function updateRefreshStamp() {
+      const now = new Date();
+      lastRefresh.textContent = `Refreshing every 30s • Last sync ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    updateRefreshStamp();
+    setInterval(updateRefreshStamp, 30000);
+  </script>
+</body>
+</html>
